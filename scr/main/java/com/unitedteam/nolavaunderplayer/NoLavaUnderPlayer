@@ -1,0 +1,62 @@
+
+package com.unitedteam.nolavaunderplayer;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class NoLavaUnderPlayer extends JavaPlugin implements Listener {
+
+    @Override
+    public void onEnable() {
+        Bukkit.getPluginManager().registerEvents(this, this);
+        getLogger().info("NoLavaUnderPlayer enabled!");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLavaBucketEmpty(PlayerBucketEmptyEvent event) {
+        if (event.getBucket() != Material.LAVA_BUCKET) return;
+
+        Block placedBlock = event.getBlock().getRelative(event.getBlockFace());
+
+        if (isNearPlayerFeet(placedBlock)) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage("§cНельзя выливать лаву прямо под игроком!");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockIgnite(BlockIgniteEvent event) {
+        BlockIgniteEvent.IgniteCause cause = event.getCause();
+
+        if (cause != BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL
+                && cause != BlockIgniteEvent.IgniteCause.FIREBALL) return;
+
+        if (isNearPlayerFeet(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isNearPlayerFeet(Block block) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!player.getWorld().equals(block.getWorld())) continue;
+
+            int x = player.getLocation().getBlockX();
+            int y = player.getLocation().getBlockY();
+            int z = player.getLocation().getBlockZ();
+
+            if (block.getX() == x && block.getZ() == z
+                    && (block.getY() == y || block.getY() == y - 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
